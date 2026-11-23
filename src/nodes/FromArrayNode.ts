@@ -22,8 +22,11 @@ export class FromArrayNode extends BaseNode {
         if (!Array.isArray(arr)) return {};
 
         try {
-            const index = arr.map((_, i) => i);
-            const table = aq.table({ index, value: arr });
+            const rows = arr.some(item => Array.isArray(item))
+                ? arr.flatMap(item => (Array.isArray(item) ? item : item !== undefined && item !== null ? [item] : []))
+                : arr;
+            const index = rows.map((_, i) => i);
+            const table = aq.table({ index, value: rows });
             return { Data: table };
         } catch (err) {
             console.error('Failed to create dataframe from array:', err);
