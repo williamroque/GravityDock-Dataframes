@@ -1,7 +1,7 @@
 import { BaseNode } from '@gravitydock/types';
 import * as aq from 'arquero';
 import { convertToTargetUnit, parseQuantity } from '../units';
-import { buildTableFromRows } from '../utils';
+import { buildTableFromRows, nodeError, reportProgress, validateColumns } from '../utils';
 
 type ParsedCell =
     | { kind: 'numeric'; value: number; unit: string }
@@ -105,19 +105,14 @@ export class DeduplicateToleranceNode extends BaseNode {
         const table = inputs['Data'] as aq.internal.Table | undefined;
         if (!table) return {};
 
-        const columnNames = table.columnNames();
         const colsStr = (properties.columns as string) || '';
         const requestedCols = colsStr.split(',').map(c => c.trim()).filter(Boolean);
+        const columnNames = requestedCols.length > 0
+            ? validateColumns(table, requestedCols, 'Deduplicate (Tolerance)')
+            : table.columnNames();
         const targetCols = requestedCols.length > 0 ? requestedCols : columnNames;
 
         if (targetCols.length === 0) return { Data: table };
-
-        for (const col of targetCols) {
-            if (!columnNames.includes(col)) {
-                console.error(`Deduplicate (Tolerance): missing column ${col}`);
-                return {};
-            }
-        }
 
         let tolerance = Math.max(0, Number(properties.tolerance ?? 0));
         let toleranceUnit = ((properties.toleranceUnit as string) || '').trim();
@@ -125,8 +120,7 @@ export class DeduplicateToleranceNode extends BaseNode {
         if (inputs['Tolerance'] !== undefined && inputs['Tolerance'] !== null) {
             const parsedTol = parseQuantity(inputs['Tolerance']);
             if (!parsedTol) {
-                console.error('Deduplicate (Tolerance): invalid Tolerance input');
-                return {};
+                throw nodeError('Deduplicate (Tolerance): invalid Tolerance input', 'Provide a number or quantity string like "5%" or "10px"');
             }
             tolerance = Math.max(0, parsedTol.value);
             if (parsedTol.unit) {
@@ -135,8 +129,7 @@ export class DeduplicateToleranceNode extends BaseNode {
         }
 
         if (!Number.isFinite(tolerance)) {
-            console.error('Deduplicate (Tolerance): invalid tolerance');
-            return {};
+            throw nodeError('Deduplicate (Tolerance): invalid tolerance', 'Tolerance must be a finite non-negative number');
         }
 
         const defaultUnit = ((properties.defaultUnit as string) || '').trim() || toleranceUnit;
@@ -157,8 +150,10 @@ export class DeduplicateToleranceNode extends BaseNode {
             const start = keep === 'last' ? rows.length - 1 : 0;
             const end = keep === 'last' ? -1 : rows.length;
             const step = keep === 'last' ? -1 : 1;
+            const trackProgress = rows.length > 500;
+            const progressStride = Math.max(1, Math.floor(rows.length / 100));
 
-            for (let i = start; i !== end; i += step) {
+            for (let i = start, processed = 0; i !== end; i += step, processed++) {
                 const parsed = parsedRows[i];
                 const primary = parsed[0];
                 let isDuplicate = false;
@@ -212,13 +207,15 @@ export class DeduplicateToleranceNode extends BaseNode {
                         unbucketed.push(parsed);
                     }
                 }
+                if (trackProgress && (processed % progressStride === 0 || processed === rows.length - 1)) {
+                    reportProgress(processed + 1, rows.length);
+                }
             }
 
             const keptRows = rows.filter((_, idx) => keepFlags[idx]);
             return { Data: buildTableFromRows(keptRows, columnNames) };
-        } catch (err) {
-            console.error('Failed to deduplicate (tolerance):', err);
-            return {};
+        } catch (err: any) {
+            throw err instanceof Error ? err : new Error(String(err));
         }
     }
 }

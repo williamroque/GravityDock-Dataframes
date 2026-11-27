@@ -1,7 +1,7 @@
 import { BaseNode } from '@gravitydock/types';
 import * as aq from 'arquero';
 import { angularSeparationRad, angularToleranceToRadians, parseAngleToRadians, parseQuantity } from '../units';
-import { buildTableFromRows } from '../utils';
+import { buildTableFromRows, nodeError, reportProgress, validateColumns } from '../utils';
 
 interface KeptPoint {
     lon: number;
@@ -102,17 +102,9 @@ export class DeduplicateAngularNode extends BaseNode {
         const latColumn = ((properties.latColumn as string) || '').trim();
         if (!lonColumn || !latColumn) return { Data: table };
 
-        const columnNames = table.columnNames();
-        if (!columnNames.includes(lonColumn) || !columnNames.includes(latColumn)) {
-            console.error(`Deduplicate (Angular): missing column(s) ${lonColumn}, ${latColumn}`);
-            return {};
-        }
-
         const toleranceColumn = ((properties.toleranceColumn as string) || '').trim();
-        if (toleranceColumn && !columnNames.includes(toleranceColumn)) {
-            console.error(`Deduplicate (Angular): missing tolerance column ${toleranceColumn}`);
-            return {};
-        }
+        const requiredCols = toleranceColumn ? [lonColumn, latColumn, toleranceColumn] : [lonColumn, latColumn];
+        const columnNames = validateColumns(table, requiredCols, 'Deduplicate (Angular)');
 
         const coordUnit = ((properties.coordUnit as string) || 'deg') as 'deg' | 'rad' | 'hours_deg';
         let tolerance = Math.max(0, Number(properties.tolerance ?? 0));
@@ -121,8 +113,7 @@ export class DeduplicateAngularNode extends BaseNode {
         if (inputs['Tolerance'] !== undefined && inputs['Tolerance'] !== null) {
             const parsedTol = parseQuantity(inputs['Tolerance']);
             if (!parsedTol) {
-                console.error('Deduplicate (Angular): invalid Tolerance input');
-                return {};
+                throw nodeError('Deduplicate (Angular): invalid Tolerance input', 'Provide a number or angular quantity like "5 arcsec" or "0.01 deg"');
             }
             tolerance = Math.max(0, parsedTol.value);
             if (parsedTol.unit) {
@@ -133,8 +124,7 @@ export class DeduplicateAngularNode extends BaseNode {
         const keep = (properties.keep as string) || 'first';
 
         if (!Number.isFinite(tolerance)) {
-            console.error('Deduplicate (Angular): invalid tolerance');
-            return {};
+            throw nodeError('Deduplicate (Angular): invalid tolerance', 'Tolerance must be a finite non-negative number');
         }
 
         const defaultTolRad = angularToleranceToRadians(tolerance, toleranceUnit);
@@ -165,8 +155,10 @@ export class DeduplicateAngularNode extends BaseNode {
             const start = keep === 'last' ? rows.length - 1 : 0;
             const end = keep === 'last' ? -1 : rows.length;
             const step = keep === 'last' ? -1 : 1;
+            const trackProgress = rows.length > 500;
+            const progressStride = Math.max(1, Math.floor(rows.length / 100));
 
-            for (let i = start; i !== end; i += step) {
+            for (let i = start, processed = 0; i !== end; i += step, processed++) {
                 const row = rows[i];
                 const lonRad = parseAngleToRadians(row[lonColumn], coordUnit, true);
                 const latRad = parseAngleToRadians(row[latColumn], coordUnit, false);
@@ -202,13 +194,15 @@ export class DeduplicateAngularNode extends BaseNode {
                         buckets.set(bin, [{ lon: lonRad, lat: latRad, tolRad: rowTolRad }]);
                     }
                 }
+                if (trackProgress && (processed % progressStride === 0 || processed === rows.length - 1)) {
+                    reportProgress(processed + 1, rows.length);
+                }
             }
 
             const keptRows = rows.filter((_, idx) => keepFlags[idx]);
             return { Data: buildTableFromRows(keptRows, columnNames) };
-        } catch (err) {
-            console.error('Failed to deduplicate (angular):', err);
-            return {};
+        } catch (err: any) {
+            throw err instanceof Error ? err : new Error(String(err));
         }
     }
 }

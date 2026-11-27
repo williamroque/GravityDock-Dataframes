@@ -1,5 +1,6 @@
 import { ExecuteNode } from '@gravitydock/types';
 import * as aq from 'arquero';
+import { nodeError } from '../utils';
 
 import type { GravityDockAPI } from '@gravitydock/types';
 
@@ -48,9 +49,12 @@ export class ReadCSVNode extends ExecuteNode {
                 delimiter: properties.delimiter || ',' 
             });
             return { Data: table };
-        } catch (err) {
-            console.error('Failed to read CSV:', err);
-            return {};
+        } catch (err: any) {
+            const detail = err && err.message ? err.message : String(err);
+            throw nodeError(
+                `Failed to read CSV '${filePath}': ${detail}`,
+                'Verify the file path exists, is readable UTF-8 CSV, and matches the configured delimiter'
+            );
         }
     }
 }

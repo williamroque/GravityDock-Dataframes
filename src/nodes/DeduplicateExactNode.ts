@@ -1,6 +1,6 @@
 import { BaseNode } from '@gravitydock/types';
 import * as aq from 'arquero';
-import { buildTableFromRows } from '../utils';
+import { buildTableFromRows, reportProgress, validateColumns } from '../utils';
 
 export class DeduplicateExactNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
@@ -40,41 +40,35 @@ export class DeduplicateExactNode extends BaseNode {
         const cols = colsStr.split(',').map(c => c.trim()).filter(Boolean);
         const keep = (properties.keep as string) || 'first';
 
-        try {
-            const columnNames = typeof table.columnNames === 'function' ? table.columnNames() : [];
-            if (cols.length > 0) {
-                const missingCols = cols.filter(c => !columnNames.includes(c));
-                if (missingCols.length > 0) {
-                    const missingList = missingCols.map(c => `'${c}'`).join(', ');
-                    console.error(`Failed to deduplicate (exact): column(s) ${missingList} not found (available: ${columnNames.join(', ')})`);
-                    return {};
-                }
-            }
+        const columnNames = cols.length > 0
+            ? validateColumns(table, cols, 'Deduplicate (Exact)')
+            : (typeof table.columnNames === 'function' ? table.columnNames() : []);
 
-            if (keep !== 'last') {
-                const newTable = cols.length > 0 ? table.dedupe(...cols) : table.dedupe();
-                return { Data: newTable };
-            }
-
-            const keyCols = cols.length > 0 ? cols : columnNames;
-            const rows = table.objects() as Record<string, any>[];
-            const seen = new Set<string>();
-            const keepFlags = new Array<boolean>(rows.length).fill(false);
-
-            for (let i = rows.length - 1; i >= 0; i--) {
-                const row = rows[i];
-                const key = JSON.stringify(keyCols.map(c => row[c]));
-                if (!seen.has(key)) {
-                    seen.add(key);
-                    keepFlags[i] = true;
-                }
-            }
-
-            const keptRows = rows.filter((_, idx) => keepFlags[idx]);
-            return { Data: buildTableFromRows(keptRows, columnNames) };
-        } catch (err) {
-            console.error('Failed to deduplicate (exact):', err);
-            return {};
+        if (keep !== 'last') {
+            const newTable = cols.length > 0 ? table.dedupe(...cols) : table.dedupe();
+            return { Data: newTable };
         }
+
+        const keyCols = cols.length > 0 ? cols : columnNames;
+        const rows = table.objects() as Record<string, any>[];
+        const seen = new Set<string>();
+        const keepFlags = new Array<boolean>(rows.length).fill(false);
+        const trackProgress = rows.length > 500;
+        const progressStride = Math.max(1, Math.floor(rows.length / 100));
+
+        for (let i = rows.length - 1, processed = 0; i >= 0; i--, processed++) {
+            const row = rows[i];
+            const key = JSON.stringify(keyCols.map(c => row[c]));
+            if (!seen.has(key)) {
+                seen.add(key);
+                keepFlags[i] = true;
+            }
+            if (trackProgress && (processed % progressStride === 0 || i === 0)) {
+                reportProgress(processed + 1, rows.length);
+            }
+        }
+
+        const keptRows = rows.filter((_, idx) => keepFlags[idx]);
+        return { Data: buildTableFromRows(keptRows, columnNames) };
     }
 }

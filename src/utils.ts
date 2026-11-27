@@ -136,3 +136,34 @@ export function buildTableFromRows(rows: Record<string, any>[], columnNames: str
     }
     return aq.table(emptyCols, columnNames);
 }
+
+/** Creates an Error with an optional actionable hint for standalone script diagnostics. */
+export function nodeError(message: string, hint?: string): Error {
+    const err = new Error(message) as Error & { hint?: string };
+    if (hint) err.hint = hint;
+    return err;
+}
+
+/** Validates that all requested columns exist on the table, throwing a descriptive error if any are missing. */
+export function validateColumns(table: aq.internal.Table, requestedCols: string[], context: string): string[] {
+    const columnNames = typeof table.columnNames === 'function' ? table.columnNames() : [];
+    const missing = requestedCols.filter(c => !columnNames.includes(c));
+    if (missing.length > 0) {
+        const missingList = missing.map(c => `'${c}'`).join(', ');
+        const available = columnNames.length > 0 ? columnNames.join(', ') : '(none)';
+        throw nodeError(
+            `${context}: column(s) ${missingList} not found (available: ${available})`,
+            'Check the column names in your input table or upstream nodes'
+        );
+    }
+    return columnNames;
+}
+
+/** Emits opt-in progress updates when running in a runtime that supports gravityDock.progress. */
+export function reportProgress(current: number, total: number, label?: string, detail?: string): void {
+    if (total <= 0) return;
+    const api = (globalThis as any).gravityDock;
+    if (api && typeof api.progress === 'function') {
+        api.progress(current, total, label, detail);
+    }
+}

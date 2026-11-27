@@ -1,5 +1,6 @@
 import { BaseNode } from '@gravitydock/types';
 import * as aq from 'arquero';
+import { validateColumns } from '../utils';
 
 export class ExtractColumnNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
@@ -28,17 +29,8 @@ export class ExtractColumnNode extends BaseNode {
         const colName = properties.columnName as string;
         if (!colName) return {};
 
-        try {
-            const columnNames = typeof table.columnNames === 'function' ? table.columnNames() : [];
-            if (!columnNames.includes(colName)) {
-                console.error(`Failed to extract column: '${colName}' not found (available: ${columnNames.join(', ')})`);
-                return {};
-            }
-            const arr = table.array(colName);
-            return { Array: Array.from(arr) };
-        } catch (err) {
-            console.error('Failed to extract column:', err);
-            return {};
-        }
+        validateColumns(table, [colName], 'Extract Column');
+        const arr = table.array(colName);
+        return { Array: Array.from(arr) };
     }
 }
