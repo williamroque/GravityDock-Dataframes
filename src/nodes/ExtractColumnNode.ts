@@ -29,8 +29,12 @@ export class ExtractColumnNode extends BaseNode {
         if (!colName) return {};
 
         try {
+            const columnNames = typeof table.columnNames === 'function' ? table.columnNames() : [];
+            if (!columnNames.includes(colName)) {
+                console.error(`Failed to extract column: '${colName}' not found (available: ${columnNames.join(', ')})`);
+                return {};
+            }
             const arr = table.array(colName);
-            // Array from Arquero might be TypedArray or standard Array, convert to standard
             return { Array: Array.from(arr) };
         } catch (err) {
             console.error('Failed to extract column:', err);

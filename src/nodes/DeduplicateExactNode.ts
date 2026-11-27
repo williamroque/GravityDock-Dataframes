@@ -41,12 +41,21 @@ export class DeduplicateExactNode extends BaseNode {
         const keep = (properties.keep as string) || 'first';
 
         try {
+            const columnNames = typeof table.columnNames === 'function' ? table.columnNames() : [];
+            if (cols.length > 0) {
+                const missingCols = cols.filter(c => !columnNames.includes(c));
+                if (missingCols.length > 0) {
+                    const missingList = missingCols.map(c => `'${c}'`).join(', ');
+                    console.error(`Failed to deduplicate (exact): column(s) ${missingList} not found (available: ${columnNames.join(', ')})`);
+                    return {};
+                }
+            }
+
             if (keep !== 'last') {
                 const newTable = cols.length > 0 ? table.dedupe(...cols) : table.dedupe();
                 return { Data: newTable };
             }
 
-            const columnNames = table.columnNames();
             const keyCols = cols.length > 0 ? cols : columnNames;
             const rows = table.objects() as Record<string, any>[];
             const seen = new Set<string>();
