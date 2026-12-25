@@ -5,6 +5,7 @@ export class FromArrayNode extends BaseNode {
     readonly category = { name: 'Creation', accent: 'emerald-500' } as any;
     readonly typeId = 'fromArray';
     readonly displayName = 'From Array';
+    readonly description = 'Converts an array into a two-column dataframe with index and value columns.';
     readonly visible = true;
     
     readonly inputs = [

@@ -10,6 +10,7 @@ export class WriteJSONNode extends ExecuteNode {
     readonly category = { name: 'I/O', accent: 'sky-500' } as any;
     readonly typeId = 'writeJson';
     readonly displayName = 'Write JSON';
+    readonly description = 'Writes a dataframe to a JSON file as an array of row objects or column arrays.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

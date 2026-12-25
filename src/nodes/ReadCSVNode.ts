@@ -10,6 +10,7 @@ export class ReadCSVNode extends ExecuteNode {
     readonly category = { name: 'I/O', accent: 'sky-500' } as any;
     readonly typeId = 'readCsv';
     readonly displayName = 'Read CSV';
+    readonly description = 'Reads a CSV file from disk into a dataframe using the specified header and delimiter settings.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Path', acceptsType: 'core:path', required: false }

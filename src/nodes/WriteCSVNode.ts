@@ -10,6 +10,7 @@ export class WriteCSVNode extends ExecuteNode {
     readonly category = { name: 'I/O', accent: 'sky-500' } as any;
     readonly typeId = 'writeCsv';
     readonly displayName = 'Write CSV';
+    readonly description = 'Writes a dataframe to a CSV file on disk with configurable delimiter and append mode.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' },

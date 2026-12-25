@@ -6,6 +6,7 @@ export class AsMarkdownNode extends BaseNode {
     readonly category = { name: 'I/O', accent: 'sky-500' } as any;
     readonly typeId = 'asMarkdown';
     readonly displayName = 'As Markdown';
+    readonly description = 'Formats a dataframe as a Markdown table with optional row and decimal digit limits.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

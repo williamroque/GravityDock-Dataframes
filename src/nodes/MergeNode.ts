@@ -5,6 +5,7 @@ export class MergeNode extends BaseNode {
     readonly category = { name: 'Analytics', accent: 'purple-500' } as any;
     readonly typeId = 'merge';
     readonly displayName = 'Merge (Join)';
+    readonly description = 'Joins two dataframes on shared key columns using inner, left, right, outer, anti, or semi join.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Left Data', acceptsType: 'core:dataframe' },

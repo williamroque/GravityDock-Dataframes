@@ -11,6 +11,7 @@ export class WriteExcelNode extends ExecuteNode {
     readonly category = { name: 'I/O', accent: 'sky-500' } as any;
     readonly typeId = 'writeExcel';
     readonly displayName = 'Write Excel';
+    readonly description = 'Writes a dataframe to an Excel (.xlsx) workbook under the specified sheet name.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' },

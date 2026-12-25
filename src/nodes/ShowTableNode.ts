@@ -4,6 +4,7 @@ export class ShowTableNode extends RenderNode {
     readonly category = { name: 'Render', accent: 'purple-400' } as any;
     readonly typeId = 'showTable';
     readonly displayName = 'Show Table';
+    readonly description = 'Renders a dataframe as an interactive table preview.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

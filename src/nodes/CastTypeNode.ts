@@ -5,6 +5,7 @@ export class CastTypeNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'castType';
     readonly displayName = 'Cast Type';
+    readonly description = 'Converts values in a dataframe column to string, number, boolean, or date type.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

@@ -5,6 +5,7 @@ export class SetHeaderNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'setHeader';
     readonly displayName = 'Set Header Row';
+    readonly description = 'Promotes a chosen row to column headers and slices off rows up through that row.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

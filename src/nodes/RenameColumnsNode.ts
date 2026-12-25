@@ -5,6 +5,7 @@ export class RenameColumnsNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'renameColumns';
     readonly displayName = 'Rename Columns';
+    readonly description = 'Renames dataframe columns using a comma-separated list of old:new pairs.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

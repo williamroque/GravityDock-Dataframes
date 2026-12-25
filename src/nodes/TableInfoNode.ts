@@ -5,6 +5,7 @@ export class TableInfoNode extends BaseNode {
     readonly category = { name: 'Analytics', accent: 'purple-500' } as any;
     readonly typeId = 'tableInfo';
     readonly displayName = 'Table Info';
+    readonly description = 'Outputs the row count, column count, and column names of a dataframe.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

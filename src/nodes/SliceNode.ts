@@ -5,6 +5,7 @@ export class SliceNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'sliceRows';
     readonly displayName = 'Slice Rows';
+    readonly description = 'Extracts a contiguous slice of rows from a dataframe by start and optional end index.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' },

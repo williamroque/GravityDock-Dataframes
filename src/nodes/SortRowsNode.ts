@@ -5,6 +5,7 @@ export class SortRowsNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
     readonly typeId = 'sortRows';
     readonly displayName = 'Sort Rows';
+    readonly description = 'Sorts dataframe rows by one or more columns in ascending or descending order.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

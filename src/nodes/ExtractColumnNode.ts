@@ -6,6 +6,7 @@ export class ExtractColumnNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'extractColumn';
     readonly displayName = 'Extract Column';
+    readonly description = 'Extracts all values from a single dataframe column into an array.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

@@ -13,6 +13,7 @@ export class DeduplicateAngularNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
     readonly typeId = 'deduplicateAngular';
     readonly displayName = 'Deduplicate (Angular)';
+    readonly description = 'Removes duplicate coordinate rows within an angular separation tolerance on the sphere.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' },

@@ -5,6 +5,7 @@ export class ParseLocaleNumberNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'parseLocaleNumber';
     readonly displayName = 'Parse Locale Number';
+    readonly description = 'Parses formatted number strings in a column using custom thousands and decimal separators.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

@@ -5,6 +5,7 @@ export class GroupByNode extends BaseNode {
     readonly category = { name: 'Analytics', accent: 'purple-500' } as any;
     readonly typeId = 'groupBy';
     readonly displayName = 'Group By & Aggregate';
+    readonly description = 'Groups rows by selected columns and computes Arquero rollup aggregations.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

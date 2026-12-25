@@ -5,6 +5,7 @@ export class MutateColumnNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'mutateColumn';
     readonly displayName = 'Mutate Column';
+    readonly description = 'Creates or updates a column by evaluating a JavaScript expression for each row.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

@@ -5,6 +5,7 @@ export class HandleMissingValuesNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
     readonly typeId = 'handleMissingValues';
     readonly displayName = 'Handle Missing Values';
+    readonly description = 'Drops rows containing null or NaN values or fills them with a specified value.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

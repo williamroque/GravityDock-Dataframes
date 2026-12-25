@@ -5,6 +5,7 @@ export class PivotNode extends BaseNode {
     readonly category = { name: 'Analytics', accent: 'purple-500' } as any;
     readonly typeId = 'pivot';
     readonly displayName = 'Pivot (Wide to Long)';
+    readonly description = 'Unpivots non-ID columns into key-value rows to reshape a dataframe from wide to long.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

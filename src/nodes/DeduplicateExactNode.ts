@@ -6,6 +6,7 @@ export class DeduplicateExactNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
     readonly typeId = 'deduplicateExact';
     readonly displayName = 'Deduplicate (Exact)';
+    readonly description = 'Removes rows with exact duplicate values across all or selected columns, keeping first or last.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

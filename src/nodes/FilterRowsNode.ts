@@ -5,6 +5,7 @@ export class FilterRowsNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
     readonly typeId = 'filterRows';
     readonly displayName = 'Filter Rows';
+    readonly description = 'Filters dataframe rows using a JavaScript expression evaluated against each row.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

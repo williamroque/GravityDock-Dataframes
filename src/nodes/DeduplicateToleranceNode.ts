@@ -53,6 +53,7 @@ export class DeduplicateToleranceNode extends BaseNode {
     readonly category = { name: 'Cleaning', accent: 'amber-500' } as any;
     readonly typeId = 'deduplicateTolerance';
     readonly displayName = 'Deduplicate (Tolerance)';
+    readonly description = 'Removes duplicate rows whose numeric or unit-bearing values match within a tolerance.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' },

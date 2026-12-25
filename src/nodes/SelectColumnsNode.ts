@@ -5,6 +5,7 @@ export class SelectColumnsNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'selectColumns';
     readonly displayName = 'Select Columns';
+    readonly description = 'Keeps only the specified comma-separated columns from a dataframe.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

@@ -5,6 +5,7 @@ export class DescribeNode extends BaseNode {
     readonly category = { name: 'Analytics', accent: 'purple-500' } as any;
     readonly typeId = 'describe';
     readonly displayName = 'Describe (Summary)';
+    readonly description = 'Computes count, mean, standard deviation, min, and max for every numeric column.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

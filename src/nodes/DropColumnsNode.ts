@@ -5,6 +5,7 @@ export class DropColumnsNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'dropColumns';
     readonly displayName = 'Drop Columns';
+    readonly description = 'Removes the specified comma-separated columns from a dataframe.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data', acceptsType: 'core:dataframe' }

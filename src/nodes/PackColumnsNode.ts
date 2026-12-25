@@ -5,6 +5,7 @@ export class PackColumnsNode extends BaseNode {
     readonly category = { name: 'Wrangling', accent: 'emerald-500' } as any;
     readonly typeId = 'packColumns';
     readonly displayName = 'Pack Columns';
+    readonly description = 'Combines up to five input arrays into a dataframe using the provided column names.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Col 1', acceptsType: 'core:array' },

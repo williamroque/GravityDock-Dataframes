@@ -5,6 +5,7 @@ export class ConcatNode extends BaseNode {
     readonly category = { name: 'Analytics', accent: 'purple-500' } as any;
     readonly typeId = 'concat';
     readonly displayName = 'Concat';
+    readonly description = 'Concatenates two dataframes either vertically by rows or horizontally by columns.';
     readonly visible = true;
     readonly inputs = [
         { name: 'Data 1', acceptsType: 'core:dataframe' },
