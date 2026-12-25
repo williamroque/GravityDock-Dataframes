@@ -19,5 +19,8 @@
         "core:data"
       ]
     }
-  ]
+  ],
+  "author": "Gravity Dock",
+  "license": "MIT",
+  "minAppVersion": "1.1.0"
 }
