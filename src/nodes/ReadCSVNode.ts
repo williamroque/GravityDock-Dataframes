@@ -1,6 +1,7 @@
 import { ExecuteNode } from '@gravitydock/types';
 import * as aq from 'arquero';
 import { nodeError } from '../utils';
+import { parseCsvBytes } from '../csvWorker';
 
 import type { GravityDockAPI } from '@gravitydock/types';
 
@@ -19,10 +20,10 @@ export class ReadCSVNode extends ExecuteNode {
         { name: 'Data', outputType: 'core:dataframe' }
     ];
     readonly properties = [
-        { 
-            name: 'filePath', 
-            label: 'File path', 
-            type: 'filepath' as const, 
+        {
+            name: 'filePath',
+            label: 'File path',
+            type: 'filepath' as const,
             defaultValue: '',
             filters: [{ name: 'CSV Files', extensions: ['csv'] }]
         },
@@ -43,11 +44,31 @@ export class ReadCSVNode extends ExecuteNode {
     async evaluate(inputs: Record<string, any>, properties: Record<string, any>): Promise<Record<string, any>> {
         const filePath = (inputs.Path as string) || (properties.filePath as string);
         if (!filePath) return {};
+        const nodeId = typeof properties._nodeId === 'string' ? properties._nodeId : undefined;
+        const hasHeader = properties.hasHeader !== false;
+        const delimiter = properties.delimiter || ',';
+
         try {
+            if (typeof gravityDock.fs.readFileBytes === 'function') {
+                const raw = await gravityDock.fs.readFileBytes(filePath);
+                const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+                const table = await parseCsvBytes(bytes, {
+                    hasHeader,
+                    delimiter,
+                    nodeId,
+                    onProgress: (progress, statusText) => {
+                        if (nodeId) {
+                            gravityDock.reportProgress?.(nodeId, progress, statusText);
+                        }
+                    },
+                });
+                return { Data: table };
+            }
+
             const csvText = await gravityDock.fs.readFile(filePath, 'utf-8');
-            const table = aq.fromCSV(csvText, { 
-                header: properties.hasHeader !== false, 
-                delimiter: properties.delimiter || ',' 
+            const table = aq.fromCSV(csvText, {
+                header: hasHeader,
+                delimiter
             });
             return { Data: table };
         } catch (err: any) {

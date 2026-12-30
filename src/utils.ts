@@ -1,4 +1,5 @@
 import * as aq from 'arquero';
+import { dataframeStore, isDataframeRef } from './store';
 
 export function sanitizeTable(table: any): any {
     if (!table || typeof table.numRows !== 'function') return table;
@@ -35,6 +36,23 @@ export function extractTable(data: any): aq.internal.Table | null {
         if (!current || typeof current !== 'object') break;
         if (typeof current.numRows === 'function' && typeof current.objects === 'function') {
             return sanitizeTable(current as aq.internal.Table);
+        }
+        if (isDataframeRef(current)) {
+            return sanitizeTable(dataframeStore.get(current));
+        }
+        if (current.__arqueroArrow instanceof Uint8Array) {
+            try {
+                return sanitizeTable(aq.fromArrow(current.__arqueroArrow));
+            } catch {
+                break;
+            }
+        }
+        if (current.__arqueroCols && typeof current.__arqueroCols === 'object') {
+            try {
+                return sanitizeTable(aq.table(current.__arqueroCols, current.columns));
+            } catch {
+                break;
+            }
         }
         if (current.__arqueroData) {
             try {
@@ -85,6 +103,20 @@ export function extractTable(data: any): aq.internal.Table | null {
     let table: aq.internal.Table | null = null;
     if (typeof current.numRows === 'function' && typeof current.objects === 'function') {
         table = current as aq.internal.Table;
+    } else if (isDataframeRef(current)) {
+        table = dataframeStore.get(current);
+    } else if (current.__arqueroArrow instanceof Uint8Array) {
+        try {
+            table = aq.fromArrow(current.__arqueroArrow);
+        } catch {
+            return null;
+        }
+    } else if (current.__arqueroCols && typeof current.__arqueroCols === 'object') {
+        try {
+            table = aq.table(current.__arqueroCols, current.columns);
+        } catch {
+            return null;
+        }
     } else if (current.__arqueroData) {
         try {
             table = Array.isArray(current.__arqueroData)

@@ -24,6 +24,34 @@ export const TableEditorFrontend: React.FC<{ nodeId: string }> = ({ nodeId }) =>
             setData(incomingData);
             
             const outRaw = incomingData.output?.Data;
+            if (outRaw && outRaw.__dfRef === 1) {
+                const evalNode = (window as any).api?.packages?.evaluateNode;
+                if (typeof evalNode === 'function') {
+                    evalNode('com.gravitydock.dataframes', 'dataframes.__sliceRows', { Data: outRaw }, { offset: 0, limit: 500 })
+                        .then((slice: any) => {
+                            if (Array.isArray(slice?.columns) && slice.columns.length > 0) {
+                                setColumns(slice.columns);
+                            }
+                            setRows(Array.isArray(slice?.rows) ? slice.rows : []);
+                            setHasUnsavedChanges(false);
+                        })
+                        .catch(() => {
+                            if (Array.isArray(outRaw.columns) && outRaw.columns.length > 0) {
+                                setColumns(outRaw.columns);
+                            }
+                            setRows(Array.isArray(outRaw.sampleRows) ? outRaw.sampleRows : []);
+                            setHasUnsavedChanges(false);
+                        });
+                    return;
+                }
+                if (Array.isArray(outRaw.columns) && outRaw.columns.length > 0) {
+                    setColumns(outRaw.columns);
+                }
+                setRows(Array.isArray(outRaw.sampleRows) ? outRaw.sampleRows : []);
+                setHasUnsavedChanges(false);
+                return;
+            }
+
             const rawData = (outRaw && outRaw.__arqueroData)
                 ? outRaw
                 : (incomingData.properties?.tableData ? { __arqueroData: incomingData.properties.tableData } : null);
