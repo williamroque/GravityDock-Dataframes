@@ -1,7 +1,7 @@
 {
   "id": "com.gravitydock.dataframes",
   "name": "Dataframes",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Nodes for tabular data manipulation, filtering, and analysis using Arquero.",
   "main": "dist/index.js",
   "ui": "dist/ui.js",
