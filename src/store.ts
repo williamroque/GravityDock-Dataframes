@@ -1,25 +1,15 @@
 import type * as aq from 'arquero';
+import { StaleRefError, type DataframeRef as SharedDataframeRef } from '@gravitydock/types';
 
 export type DataframeDtype = 'number' | 'string' | 'boolean' | 'date' | 'object' | 'null' | 'mixed';
 
-export interface DataframeRef {
-    __dfRef: 1;
-    id: string;
-    epoch: string;
-    ownerPackageId: string;
-    numRows: number;
-    numCols: number;
-    columns: string[];
-    dtypes: Record<string, DataframeDtype>;
-    approxBytes: number;
-    sampleRows?: Record<string, unknown>[];
-}
+export type DataframeRef = SharedDataframeRef;
 
 export const DATAFRAMES_PACKAGE_ID = 'com.gravitydock.dataframes';
 
-export class StaleDataframeError extends Error {
-    constructor() {
-        super('Dataframe data is no longer available. Re-run the node that produced it.');
+export class StaleDataframeError extends StaleRefError {
+    constructor(refId?: string) {
+        super(refId, 'Dataframe data is no longer available. Re-run the node that produced it.');
         this.name = 'StaleDataframeError';
     }
 }
@@ -135,6 +125,8 @@ class DataframeStore {
         }
         const bytes = estimateBytes(table, columns, numRows);
         const ref: DataframeRef = {
+            __gdRef: 1,
+            kind: 'core:dataframe',
             __dfRef: 1,
             id,
             epoch: this.epoch,
@@ -145,6 +137,7 @@ class DataframeStore {
             dtypes,
             approxBytes: bytes,
             sampleRows: buildSampleRows(table, columns, numRows),
+            ephemeralKeys: ['sampleRows'],
         };
 
         this.entries.set(id, { table, bytes, ref });
@@ -155,9 +148,9 @@ class DataframeStore {
     }
 
     get(ref: DataframeRef): aq.internal.Table {
-        if (!ref || ref.epoch !== this.epoch) throw new StaleDataframeError();
+        if (!ref || ref.epoch !== this.epoch) throw new StaleDataframeError(ref?.id);
         const entry = this.entries.get(ref.id);
-        if (!entry) throw new StaleDataframeError();
+        if (!entry) throw new StaleDataframeError(ref?.id);
         this.touch(ref.id);
         return entry.table;
     }

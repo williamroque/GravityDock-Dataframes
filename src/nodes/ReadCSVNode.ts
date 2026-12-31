@@ -13,6 +13,8 @@ export class ReadCSVNode extends ExecuteNode {
     readonly displayName = 'Read CSV';
     readonly description = 'Reads a CSV file from disk into a dataframe using the specified header and delimiter settings.';
     readonly visible = true;
+    readonly hydrationPolicy = 'disk-cache' as const;
+    readonly cacheKey = { fileProperties: ['filePath'] };
     readonly inputs = [
         { name: 'Path', acceptsType: 'core:path', required: false }
     ];

@@ -12,6 +12,8 @@ export class ReadExcelNode extends ExecuteNode {
     readonly displayName = 'Read Excel';
     readonly description = 'Reads an Excel workbook and outputs the selected sheet, all sheets, and sheet names.';
     readonly visible = true;
+    readonly hydrationPolicy = 'disk-cache' as const;
+    readonly cacheKey = { fileProperties: ['filePath'] };
     readonly inputs = [
         { name: 'Path', acceptsType: 'core:path', required: false }
     ];

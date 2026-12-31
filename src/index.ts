@@ -86,7 +86,9 @@ const serializableNodes = nodes.map(n => ({
     outputs: n.outputs,
     properties: n.properties,
     dynamicInputs: n.dynamicInputs,
-    dynamicOutputs: n.dynamicOutputs
+    dynamicOutputs: n.dynamicOutputs,
+    hydrationPolicy: (n as any).hydrationPolicy,
+    cacheKey: (n as any).cacheKey
 }));
 
 gravityDock.registerNodes(serializableNodes);
@@ -128,39 +130,12 @@ function sliceTableRows(
     return { columns, numRows, offset: start, rows };
 }
 
-gravityDock.onEvaluateNode(async ({ typeId, inputs, properties }: any) => {
-    if (typeId === 'dataframes.__resolveArrow') {
-        const raw = inputs?.Data;
-        const table = isDataframeRef(raw) ? dataframeStore.get(raw) : extractTable(raw);
-        if (!table) {
-            return { empty: true };
-        }
-        let target = table;
-        const reqCols: string[] | undefined = Array.isArray(properties?.columns) && properties.columns.length > 0
-            ? properties.columns.filter((c: string) => table.columnNames().includes(c))
-            : undefined;
-        if (reqCols && reqCols.length > 0) {
-            target = table.select(reqCols);
-        }
-        const arrow = typeof target.toArrowBuffer === 'function'
-            ? target.toArrowBuffer()
-            : (target as any).toArrowIPC();
-        return {
-            __arqueroArrow: arrow,
-            columns: target.columnNames(),
-            numRows: target.numRows(),
-        };
-    }
-
-    if (typeId === 'dataframes.__resolveColumns') {
-        const raw = inputs?.Data;
-        const table = isDataframeRef(raw) ? dataframeStore.get(raw) : extractTable(raw);
-        if (!table) {
-            return { empty: true };
-        }
+gravityDock.registerRefProvider?.({
+    resolve: async (ref, options) => {
+        const table = dataframeStore.get(ref as any);
         const allCols = table.columnNames();
-        const reqCols: string[] = Array.isArray(properties?.columns) && properties.columns.length > 0
-            ? properties.columns.filter((c: string) => allCols.includes(c))
+        const reqCols: string[] = Array.isArray(options?.columns) && options.columns.length > 0
+            ? options.columns.filter((c: string) => allCols.includes(c))
             : allCols;
         const colMap: Record<string, any> = {};
         for (const col of reqCols) {
@@ -171,71 +146,79 @@ gravityDock.onEvaluateNode(async ({ typeId, inputs, properties }: any) => {
             columns: reqCols,
             numRows: table.numRows(),
         };
-    }
-
-    if (typeId === 'dataframes.__sliceRows') {
-        const raw = inputs?.Data;
-        const table = isDataframeRef(raw) ? dataframeStore.get(raw) : extractTable(raw);
-        if (!table) {
-            return { columns: [], numRows: 0, offset: 0, rows: [] };
-        }
-        return sliceTableRows(table, properties?.offset ?? 0, properties?.limit ?? 200, properties?.sortBy, properties?.sortDir);
-    }
-
-    if (typeId === 'dataframes.__exportToFile') {
-        const raw = inputs?.Data;
-        const table = isDataframeRef(raw) ? dataframeStore.get(raw) : extractTable(raw);
-        if (!table) {
-            throw new Error('No dataframe data available to export.');
-        }
-        const format = String(properties?.format || 'csv').toLowerCase();
-        const filePath = String(properties?.filePath || '');
-        if (!filePath) {
-            throw new Error('Export file path is required.');
-        }
-        if (format === 'csv') {
-            const csv = table.toCSV();
-            await gravityDock.fs.writeFile(filePath, csv);
-            return { ok: true, filePath };
-        }
-        if (format === 'xlsx') {
-            const objects = table.objects();
-            const worksheet = XLSX.utils.json_to_sheet(objects);
-            const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
-            const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-            if (typeof gravityDock.fs.writeFileBytes === 'function') {
-                await gravityDock.fs.writeFileBytes(filePath, new Uint8Array(buffer));
-            } else {
-                const base64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
-                await gravityDock.fs.writeFile(filePath, base64);
-            }
-            return { ok: true, filePath };
-        }
-        throw new Error(`Unsupported export format: ${format}`);
-    }
-
-    if (typeId === 'dataframes.__releaseRefs') {
-        const ids = Array.isArray(properties?.ids) ? properties.ids : [];
-        return { released: dataframeStore.release(ids) };
-    }
-
-    if (typeId === 'dataframes.__ingestArrow') {
-        const rawArrow = inputs?.Arrow;
-        const bytes = rawArrow instanceof Uint8Array
-            ? rawArrow
-            : (rawArrow instanceof ArrayBuffer ? new Uint8Array(rawArrow) : null);
-        if (!bytes) {
-            throw new Error('Invalid Arrow buffer.');
-        }
+    },
+    toClipboard: async (ref) => {
+        const table = dataframeStore.get(ref as any);
+        return { text: table.toCSV() };
+    },
+    serialize: async (ref) => {
+        const table = dataframeStore.get(ref as any);
+        const arrow = typeof table.toArrowBuffer === 'function'
+            ? table.toArrowBuffer()
+            : (table as any).toArrowIPC();
+        return {
+            format: 'arrow-ipc-v1',
+            bytes: arrow,
+            meta: { columns: table.columnNames(), numRows: table.numRows() },
+        };
+    },
+    deserialize: async (artifact) => {
+        if (!artifact?.bytes) return null;
+        const bytes = artifact.bytes instanceof Uint8Array
+            ? artifact.bytes
+            : new Uint8Array(artifact.bytes as ArrayBuffer);
         const table = sanitizeTable(aq.fromArrow(bytes));
-        return { Data: dataframeStore.put(table) };
-    }
+        return dataframeStore.put(table);
+    },
+    release: (ids) => {
+        dataframeStore.release(ids);
+    },
+    action: async (action, ref, params) => {
+        if (action === 'storeStats') {
+            return dataframeStore.stats();
+        }
+        const table = dataframeStore.get(ref as any);
+        if (action === 'sliceRows') {
+            return sliceTableRows(
+                table,
+                Number(params?.offset ?? 0),
+                Number(params?.limit ?? 200),
+                typeof params?.sortBy === 'string' ? params.sortBy : undefined,
+                params?.sortDir === 'desc' ? 'desc' : (params?.sortDir === 'asc' ? 'asc' : undefined)
+            );
+        }
+        if (action === 'exportToFile') {
+            const format = String(params?.format || 'csv').toLowerCase();
+            const filePath = String(params?.filePath || '');
+            if (!filePath) {
+                throw new Error('Export file path is required.');
+            }
+            if (format === 'csv') {
+                const csv = table.toCSV();
+                await gravityDock.fs.writeFile(filePath, csv);
+                return { ok: true, filePath };
+            }
+            if (format === 'xlsx') {
+                const objects = table.objects();
+                const worksheet = XLSX.utils.json_to_sheet(objects);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+                const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+                if (typeof gravityDock.fs.writeFileBytes === 'function') {
+                    await gravityDock.fs.writeFileBytes(filePath, new Uint8Array(buffer));
+                } else {
+                    const base64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
+                    await gravityDock.fs.writeFile(filePath, base64);
+                }
+                return { ok: true, filePath };
+            }
+            throw new Error(`Unsupported export format: ${format}`);
+        }
+        throw new Error(`Unsupported dataframe ref action: ${action}`);
+    },
+});
 
-    if (typeId === 'dataframes.__storeStats') {
-        return dataframeStore.stats();
-    }
-
+gravityDock.onEvaluateNode(async ({ typeId, inputs, properties }: any) => {
     const node = nodes.find(n => n.typeId === typeId);
     if (!node) {
         throw new Error(`Unknown node type: ${typeId}`);
